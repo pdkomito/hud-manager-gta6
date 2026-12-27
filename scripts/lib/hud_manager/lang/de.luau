@@ -1,0 +1,116 @@
+-- German. How to translate: tools/README.md
+return {
+    letters = "latin", -- the picture with the letters the VISE kit cannot write
+    weekdays = "So Mo Di Mi Do Fr Sa", -- from Sunday
+    months = "Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez",
+    date = "{weekday} {day}. {month}", short_date = "{day}. {month}",
+    texts = {
+        ["Body"] = "Körper",
+        ["Silhouette and strength bar, below focus."] = "Silhouette und Stärkebalken unter dem Fokus.",
+        ["With the bars"] = "Mit den Balken",
+        ["Always"] = "Immer",
+        ["Never"] = "Nie",
+        ["Cardio and focus"] = "Cardio und Fokus",
+        ["Four marks under stamina and focus."] = "Vier Marken unter Ausdauer und Fokus.",
+        ["Date"] = "Datum",
+        ["Day of the week and date, on the clock line."] = "Wochentag und Datum in der Zeile der Uhr.",
+        ["With the clock"] = "Mit der Uhr",
+        ["Driving"] = "Beim Fahren",
+        ["Weather"] = "Wetter",
+        ["Weather and temperature, between the date and the clock."] = "Wetter und Temperatur zwischen Datum und Uhr.",
+        ["Clock"] = "Uhr",
+        ["When the game clock hides, this one completes the line."] =
+            "Wenn die Uhr des Spiels verschwindet, ergänzt diese die Zeile.",
+        ["With the date and weather"] = "Mit Datum und Wetter",
+        ["Only the game's"] = "Nur die des Spiels",
+        ["Speed"] = "Geschwindigkeit",
+        ["Next to the fuel, above the minimap."] = "Neben dem Treibstoff, über der Minimap.",
+        ["With the car panel"] = "Mit der Autoanzeige",
+        ["Engine revs"] = "Motordrehzahl",
+        ["A ring like the fuel one, with the gear."] = "Ein Ring wie beim Treibstoff, mit dem Gang.",
+        ["Driving, without the gear"] = "Beim Fahren, ohne Gang",
+        ["Fuel"] = "Treibstoff",
+        ["How far the tank still takes you."] = "Wie weit der Tank noch reicht.",
+        ["Driving, without the distance"] = "Beim Fahren, ohne Reichweite",
+        ["Relationship"] = "Beziehung",
+        ["Of the duo, next to the minimap."] = "Die des Duos, neben der Minimap.",
+        ["Criminal profile"] = "Verbrecherprofil",
+        ["One for each character."] = "Eins für jeden Charakter.",
+        ["Cooldown"] = "Wartezeit",
+        ["Time left until you can switch."] = "Zeit, bis du wieder wechseln kannst.",
+        ["Units"] = "Einheiten",
+        ["Speed and temperature."] = "Geschwindigkeit und Temperatur.",
+        ["Same as the game"] = "Wie im Spiel",
+        ["km/h and °C"] = "km/h und °C",
+        ["mph and °F"] = "mph und °F",
+        ["Clock format"] = "Uhrformat",
+        ["For the clock the mod shows."] = "Für die Uhr, die der Mod anzeigt.",
+        ["24-hour"] = "24 Stunden",
+        ["12-hour"] = "12 Stunden",
+        ["Minimap size"] = "Größe der Minimap",
+        ["Tells the mod where the minimap ends."] = "Sagt dem Mod, wo die Minimap endet.",
+        ["Normal"] = "Normal",
+        ["Large"] = "Groß",
+        ["Car"] = "Auto",
+        ["Profile and cooldown"] = "Profil und Wartezeit",
+        ["Back"] = "Zurück",
+        ["Exit"] = "Beenden",
+        ["Select"] = "Auswählen",
+        ["Move"] = "Bewegen",
+        ["Smaller"] = "Kleiner",
+        ["Larger"] = "Größer",
+        ["Next"] = "Weiter",
+        ["Original"] = "Original",
+        ["Done"] = "Fertig",
+        ["Horizontal"] = "Horizontal",
+        ["To the left or to the right."] = "Nach links oder rechts.",
+        ["Vertical"] = "Vertikal",
+        ["Up or down."] = "Nach oben oder unten.",
+        ["Size"] = "Größe",
+        ["100 is the size of the game."] = "100 ist die Größe des Spiels.",
+        ["Move on screen"] = "Auf dem Bildschirm bewegen",
+        ["Changes the position and size of each part on screen."] =
+            "Ändert Platz und Größe jedes Teils auf dem Bildschirm.",
+        ["Overall size"] = "Gesamtgröße",
+        ["Everything the mod shows. 100 is the size of the game."] =
+            "Alles, was der Mod zeigt. 100 ist die Größe des Spiels.",
+        ["Restore defaults"] = "Zurücksetzen",
+        ["Puts every part back in its position and size."] = "Setzt Platz und Größe aller Teile zurück.",
+        ["Show"] = "Anzeigen",
+        ["Position and size"] = "Platz und Größe",
+        ["Profile"] = "Profil",
+        ["General"] = "Allgemein",
+        ["Bars"] = "Balken",
+        ["Minimap"] = "Minimap",
+        ["Duo"] = "Duo",
+        ["Physique below focus"] = "Körperbau unter dem Fokus",
+        ["Shows the body silhouette and the strength bar under the health, stamina and focus bars."] =
+            "Zeigt die Silhouette des Körpers und den Stärkebalken unter den Balken für Gesundheit, Ausdauer und "
+            .. "Fokus.",
+        ["Cardio and focus levels"] = "Cardio- und Fokus-Level",
+        ["Shows four marks under the stamina and focus bars, with the training level of the Fitness app."] =
+            "Zeigt vier Marken unter den Balken für Ausdauer und Fokus, mit dem Trainingslevel aus der Fitness-App.",
+        ["Date and weather on the minimap"] = "Datum und Wetter auf der Minimap",
+        ["Shows the date, the weather and the temperature inside the minimap, on the clock line."] =
+            "Zeigt Datum, Wetter und Temperatur in der Minimap, in der Zeile der Uhr.",
+        ["Speed in the car"] = "Geschwindigkeit im Auto",
+        ["Shows the speed next to the engine and fuel icons."] =
+            "Zeigt die Geschwindigkeit neben den Symbolen für Motor und Treibstoff.",
+        ["Engine revs and gear"] = "Motordrehzahl und Gang",
+        ["Shows the engine revs in a ring like the fuel one, with the gear in its corner."] =
+            "Zeigt die Motordrehzahl in einem Ring wie beim Treibstoff, mit dem Gang in der Ecke.",
+        ["Fuel and range in the car"] = "Treibstoff und Reichweite im Auto",
+        ["Keeps the fuel ring on screen while you drive, with the distance the tank still covers next to it."] =
+            "Lässt den Treibstoffring beim Fahren auf dem Bildschirm und zeigt daneben, wie weit der Tank noch reicht.",
+        ["Relationship, profile and cooldown"] = "Beziehung, Profil und Wartezeit",
+        ["Shows, to the right of the minimap, the relationship of the duo, the criminal profile of each one "
+            .. "and the time left until you can switch."] =
+            "Zeigt rechts neben der Minimap die Beziehung des Duos, das Verbrecherprofil von beiden und die "
+            .. "Zeit, bis du wieder wechseln kannst.",
+        ["Move and resize on exit"] = "Beim Verlassen bewegen und skalieren",
+        ["When you leave this menu, the move mode opens: you can change the position and size of each part. "
+            .. "The other options are on the F3 key."] =
+            "Beim Verlassen dieses Menüs öffnet sich der Bewegungsmodus: Ändere Platz und Größe jedes Teils. Die "
+            .. "übrigen Optionen liegen auf der Taste F3.",
+    },
+}
