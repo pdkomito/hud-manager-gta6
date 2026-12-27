@@ -14,11 +14,13 @@
 
 The game knows how fast you are driving, how fit you are and how long until you can switch characters. It just does not put it on screen. HUD Manager adds it to the HUD in the game's own sizes, colors and places, and it shows and hides together with the rest.
 
-![What each part shows. In gray, what the game already has](docs/images/hud.jpg)
-
-*In gray, what the game already has. The pictures on this page were drawn outside the game.*
+![Two corners of the screen in the game, with the mod on; the game is in Portuguese](docs/images/in-game.jpg)
 
 ## What it shows
+
+![What each part shows. In gray, what the game already has](docs/images/hud.jpg)
+
+*In gray, what the game already has.*
 
 | Where | What | When, by default |
 | --- | --- | --- |
