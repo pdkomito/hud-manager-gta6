@@ -36,7 +36,7 @@ Everything the mod draws comes from code: nothing in this repository was taken f
 | --- | --- |
 | `python tools/letters.py` | `letters.luau` and the `menu_*.png` pictures: the letters the VISE kit cannot write |
 | `python tools/draw_icons.py` | `icons.png`: the HUD icons and letters |
-| `python tools/draw_keys.py` | `keys.png`: the keyboard and mouse keys |
+| `python tools/draw_keys.py` | `keys.png`: the keyboard and mouse keys, and the PlayStation buttons |
 
 After changing a translation run the first two, in that order.
 

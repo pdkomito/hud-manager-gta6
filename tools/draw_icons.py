@@ -564,6 +564,29 @@ def woman():
     return art.ink(Shape(DUO).ellipse(26, 23.4, 8.4, 10) & part, color)
 
 
+# --- Hunger and tiredness: white, tinted by the mod --------------------------------------------
+
+
+def meal():
+    """Fork and knife, upright, side by side."""
+    fork = Shape(DUO).box(15.8, 24, 19.4, 40, r=1.8)
+    for x in (12.4, 17.6, 22.8):
+        fork.box(x - 1.3, 11.6, x + 1.3, 22, r=1.3)
+    bowl = Shape(DUO).ellipse(17.6, 21, 6.5, 6.6) & Shape(DUO).box(11.1, 20, 24.1, 28)
+    blade = Shape(DUO).polygon(smooth([(37.4, 11.6), (32.6, 15.4), (30.4, 21.6), (30.4, 28.2)]) + [(37.4, 28.2)])
+    return fork | bowl | blade | Shape(DUO).box(33.8, 26, 37.4, 40, r=1.8)
+
+
+def bed():
+    """A bed seen from the side: headboard, pillow, blanket and legs."""
+    frame = Shape(DUO).box(10.6, 15, 14, 38, r=1.6).box(10.6, 29.6, 41.4, 34.4, r=1.4).box(38, 27, 41.4, 38, r=1.6)
+    pillow = Shape(DUO).box(15.6, 21.6, 22.6, 28, r=2.6)
+    blanket = Shape(DUO).box(24.2, 20.4, 41.4, 28, r=3.4) | Shape(DUO).box(24.2, 24, 41.4, 28)
+    return frame | pillow | blanket
+
+
+NEEDS = [meal, bed]  # right after the duo, in the same row
+
 DUO_ART = [heart_split, heart_cracked, heart_good, heart_great, psychopath, brutal, hostile, professional,
            psychopath_cracked, psychopath_broken, stone, clock, man, woman]
 
@@ -594,6 +617,8 @@ def main():
         white(ring((i + 1) / RING_STEPS), i % RING_COLUMNS * RING, RING_Y + i // RING_COLUMNS * RING)
     for i, draw in enumerate(DUO_ART):
         sheet.paste(draw().done(), (i * DUO, DUO_Y))
+    for i, draw in enumerate(NEEDS, len(DUO_ART)):
+        white(draw(), i * DUO, DUO_Y)
     if letters:
         letters.draw_hud(sheet)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)

@@ -13,6 +13,8 @@ return {
         ["Never"] = "Никогда",
         ["Cardio and focus"] = "Кардио и концентрация",
         ["Four marks under stamina and focus."] = "Четыре метки под выносливостью и концентрацией.",
+        ["Hunger and tiredness"] = "Голод и усталость",
+        ["Two bars that run down until you eat or sleep."] = "Две полосы убывают, пока вы не поедите и не поспите.",
         ["Date"] = "Дата",
         ["Day of the week and date, on the clock line."] = "День недели и дата в строке часов.",
         ["With the clock"] = "С часами",
@@ -105,10 +107,10 @@ return {
             .. "and the time left until you can switch."] =
             "Показывает справа от мини-карты отношения пары, психологический портрет каждого и время до смены "
             .. "персонажа.",
-        ["Move and resize on exit"] = "Переместить и изменить при выходе",
-        ["When you leave this menu, the move mode opens: you can change the position and size of each part. "
-            .. "The other options are on the F3 key."] =
-            "После выхода из меню откроется режим перемещения: место и размер каждой части. Остальные настройки "
-            .. "— на клавише F3.",
+        ["All options on exit"] = "Все настройки при выходе",
+        ["When you leave this menu, every option of HUD Manager opens, with the position and size of each part. "
+            .. "On the keyboard, F3 does the same."] =
+            "После выхода из меню откроются все настройки HUD Manager, с местом и размером каждой части. "
+            .. "На клавиатуре то же делает F3.",
     },
 }

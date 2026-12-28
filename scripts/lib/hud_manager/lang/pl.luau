@@ -12,6 +12,9 @@ return {
         ["Never"] = "Nigdy",
         ["Cardio and focus"] = "Cardio i skupienie",
         ["Four marks under stamina and focus."] = "Cztery znaczniki pod wytrzymałością i skupieniem.",
+        ["Hunger and tiredness"] = "Głód i zmęczenie",
+        ["Two bars that run down until you eat or sleep."] =
+            "Dwa paski, które maleją, dopóki nie zjesz lub się nie prześpisz.",
         ["Date"] = "Data",
         ["Day of the week and date, on the clock line."] = "Dzień tygodnia i data w linii zegara.",
         ["With the clock"] = "Z zegarem",
@@ -103,10 +106,10 @@ return {
             .. "and the time left until you can switch."] =
             "Pokazuje po prawej stronie minimapy relację duetu, profil przestępczy obu postaci i czas do "
             .. "możliwej zmiany postaci.",
-        ["Move and resize on exit"] = "Przesuń i zmień rozmiar po wyjściu",
-        ["When you leave this menu, the move mode opens: you can change the position and size of each part. "
-            .. "The other options are on the F3 key."] =
-            "Po wyjściu z tego menu otworzy się tryb przesuwania: możesz zmienić miejsce i rozmiar każdej "
-            .. "części. Pozostałe opcje są pod klawiszem F3.",
+        ["All options on exit"] = "Wszystkie opcje po wyjściu",
+        ["When you leave this menu, every option of HUD Manager opens, with the position and size of each part. "
+            .. "On the keyboard, F3 does the same."] =
+            "Po wyjściu z tego menu otworzą się wszystkie opcje HUD Managera, z miejscem i rozmiarem każdej "
+            .. "części. Na klawiaturze to samo robi F3.",
     },
 }

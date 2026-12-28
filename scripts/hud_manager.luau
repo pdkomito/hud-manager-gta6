@@ -4,6 +4,7 @@
 --   Next to health, stamina and focus:
 --     * on the line below, the physique: the silhouette changes with the body, and the bar grows with muscle
 --     * under the stamina and focus bars, four marks with the cardio and focus levels
+--     * below the physique, hunger and tiredness: two bars that run down until the character eats or sleeps
 --   Inside the minimap, on the line of the game clock: date, weather and temperature
 --   To the right of the minimap, at the bottom: the relationship of the duo and, above it, the criminal profile of each
 --   character with the time left until you can switch
@@ -22,7 +23,7 @@ local UI = require("ui_kit")
 local Draw, Input = UI.draw, UI.input
 local LETTERS = require("hud_manager/letters") -- made by tools/letters.py
 local PICTURES = "hud_manager/"
-local VERSION = "1.0.0"
+local VERSION = "1.1.0"
 
 -- Measures of the game HUD ------------------------------------------------------------------
 -- In pixels of 1920x1080 with the safe zone at its maximum. The kit converts them to other resolutions.
@@ -31,6 +32,7 @@ local BAR = {
     icon_x = 45, x = 62, step = 30, -- the middle of the icon, the start of the bar and the distance between lines
     after_health = 66, without_health = 45, -- the height of the next line: even hidden, health leaves a gap
     w = 216, h = 16, border = 1.5, -- the bar of someone at level 100; the border is inside the 16
+    needs_w = 108, -- hunger and tiredness: half of it
     mark_w = 15, mark_h = 6, -- each training mark; the height already counts the border
 }
 local MAP = { normal = { 32, 884, 302, 168 }, big = { 32, 820, 417, 232 } } -- x, y, width and height
@@ -62,6 +64,7 @@ local TIME = {
     changed = 5, -- how long the bars stay on screen after a value changes
     panel = 5, -- estimated: how long the car panel stays on screen after getting in
     fade = 0.1,
+    aimed = 1, -- how long the physique still waits after the player stops aiming, so it does not blink between shots
 }
 
 local COLOR = {
@@ -74,7 +77,10 @@ local COLOR = {
     stamina = { 117, 234, 213 }, stamina_empty = { 56, 110, 121 },
     focus = { 165, 136, 255 }, focus_empty = { 100, 92, 126 },
     green = { 73, 172, 89 }, yellow = { 254, 177, 1 }, red = { 241, 79, 81 },
-    body = { 244, 190, 118 }, -- made for the mod: the game has no color for the physique
+    -- Made for the mod: the game has no color for the physique, nor for hunger and tiredness.
+    body = { 244, 190, 118 },
+    hunger = { 178, 222, 112 }, hunger_empty = { 88, 108, 66 },
+    sleep = { 122, 180, 255 }, sleep_empty = { 62, 86, 124 },
     tag = { 0, 0, 0, 0.75 },
 }
 
@@ -93,6 +99,7 @@ local SHEET = {
     },
     -- The duo pictures are 52 wide and come in color. The number is the column of the first one in each group.
     duo_y = 688, bond = 0, profile = 4, profile_final = 8, cooldown = 11, portrait = 12,
+    hunger = 14, sleep = 15, -- in the same row, but white: the mod gives them the color
 }
 local AT_NIGHT = { sun = "moon", sun_cloud = "moon_cloud" }
 
@@ -162,6 +169,8 @@ local SHOW = {
         modes = { { "game", "With the bars" }, { "always", "Always" }, { "never", "Never" } } },
     { key = "training", label = "Cardio and focus", desc = "Four marks under stamina and focus.",
         modes = { { "game", "With the bars" }, { "always", "Always" }, { "never", "Never" } } },
+    { key = "needs", label = "Hunger and tiredness", desc = "Two bars that run down until you eat or sleep.",
+        modes = { { "game", "With the bars" }, { "always", "Always" }, { "never", "Never" } } },
     { key = "date", label = "Date", desc = "Day of the week and date, on the clock line.",
         modes = { { "game", "With the clock" }, { "always", "Always" }, { "car", "Driving" }, { "never", "Never" } } },
     { key = "weather", label = "Weather", desc = "Weather and temperature, between the date and the clock.",
@@ -193,10 +202,10 @@ local FOLLOW = {
         modes = { { "game", "Same as the game" }, { "normal", "Normal" }, { "big", "Large" } } },
 }
 
-local PARTS = { "body", "training", "date", "weather", "car", "bond", "profile" }
+local PARTS = { "body", "training", "needs", "date", "weather", "car", "bond", "profile" }
 local PART_NAME = {
-    body = "Body", training = "Cardio and focus", date = "Date", weather = "Weather", car = "Car",
-    bond = "Relationship", profile = "Profile and cooldown",
+    body = "Body", training = "Cardio and focus", needs = "Hunger and tiredness", date = "Date",
+    weather = "Weather", car = "Car", bond = "Relationship", profile = "Profile and cooldown",
 }
 local LIMITS = { x = { -1900, 1900, 5 }, y = { -1060, 1060, 5 }, size = { 50, 250, 5 } } -- smallest, largest, step
 local ORIGINAL = { x = 0, y = 0, size = 100 }
@@ -266,6 +275,7 @@ local game = {
     rings_shown = nil, -- how many rings the game shows in the car panel; nil while there is no way to know
     warns = false, lit = false, -- if one of them warns about something, and if it is the fuel one
     bonus = false, -- if health has the temporary bonus
+    aiming = false, aimed_at = -math.huge, aims = 0, -- if the player aims, or just did; when; how many times so far
     electric = false, -- the ring of an electric car has a battery in place of the pump
     range = nil, -- the distance left; on foot, the one of the last car
 }
@@ -635,6 +645,20 @@ local COMMON_REVS = 7000
 local top_revs, next_fuel = COMMON_REVS, 0
 local game_time, frozen = nil, 0
 
+-- Aiming, on foot or in a car. The camera also counts when the aim is locked on someone.
+local function read_aim()
+    local camera = call("CAMERA::IS_AIM_CAM_ACTIVE", "->b") == true
+    local free = call("PLAYER::IS_PLAYER_FREE_AIMING", "i32->b", 0) == true
+    if camera or free then
+        if not game.aiming and game.aims < 6 then
+            log(string.format("aiming at %.2f s: camera=%s free=%s", now, tostring(camera), tostring(free)))
+        end
+        game.aims = game.aims + (game.aiming and 0 or 1)
+        game.aimed_at = now
+    end
+    game.aiming = now - game.aimed_at < TIME.aimed
+end
+
 local function read_fast(ped, dt)
     -- The internal clock, for when the game is paused or on the full map.
     local current, elapsed = call("MISC::GET_GAME_TIMER", "->i32"), dt
@@ -652,6 +676,8 @@ local function read_fast(ped, dt)
         or call("ANIMSCENE::_IS_CUTSCENE_PLAYING", "->b") == true
         or call("CAMERA::IS_SCREEN_FADED_OUT", "->b") == true
         or call("PLAYER::IS_PLAYER_DEAD", "i32->b", 0) == true
+
+    read_aim()
 
     local car = call("PED::GET_VEHICLE_PED_IS_USING", "h,b->h", ped, false)
     -- On foot, the function above may still return the last car.
@@ -1035,7 +1061,9 @@ local keys = {
     shown = {}, -- which key to show for each action
     marks = {}, -- what changes in memory when the player changes one of them
     -- The sheet of keys (tools/draw_keys.py): squares of 64, one every 68, 15 per row. The right size on screen is 32.
-    file = PICTURES .. "keys.png", width = 1024, height = 512, side = 64, step = 68, per_row = 15, sheet = {},
+    file = PICTURES .. "keys.png", width = 1024, height = 1024, side = 64, step = 68, per_row = 15, sheet = {},
+    -- The buttons of a PlayStation controller, in a row of their own: the kit only draws the Xbox ones.
+    playstation = {}, playstation_row = 7,
 }
 do
     local n = 0
@@ -1045,6 +1073,9 @@ do
             keys.sheet[keycode] = { n % keys.per_row * keys.step, math.floor(n / keys.per_row) * keys.step }
             n = n + 1
         end
+    end
+    for i, button in ipairs({ "btn_a", "btn_b", "btn_x", "btn_y", "btn_lb", "btn_rb" }) do
+        keys.playstation[button] = { (i - 1) * keys.step, keys.playstation_row * keys.step }
     end
 end
 
@@ -1340,6 +1371,23 @@ function help.update()
     end
 end
 
+-- Reading the game: hunger and tiredness -----------------------------------------------------
+
+-- The game only says when it is over: a character is hungry 28 hours of the game after the last meal, and tired 48
+-- after the last sleep. Both times are in one of the modules of the story mode, which cooldown.follow() finds. From
+-- there: module > what it saves > one for each character > list of { time, what happened }.
+local needs = {
+    GAMEMODES = 0x17CA1D94, -- the script with these types: the number in its table and the hash
+    MODULE = { 0x149, 0x1935D73F }, SAVED = { 0x14AA, 0x82209E95 },
+    OF = { lucia = { 0x30E, 0x27E6B4AA, place = 0 }, jason = { 0xF51, 0xE4560E45, place = 1 } },
+    KINDS = { [9] = "hunger", [8] = "sleep" }, LASTS = { hunger = 100800, sleep = 172800 }, -- in seconds of the game
+    module = nil, -- where the module is; found with the path to the cooldown rules
+    times = {}, marks = nil, from = nil, who = nil, -- what the search read, and whose it was
+    -- The result: how much is left, from 0 to 1. nil: unknown.
+    hunger = nil, sleep = nil,
+    shown_until = 0, shown = nil, when = 0, notices = 0,
+}
+
 -- Reading the game: time left until you can switch characters --------------------------------
 
 -- This only exists in the game's scripts. Each character has a list of rules, and each rule says why the switch is
@@ -1552,6 +1600,7 @@ function cooldown.find_root()
     if sb == nil then
         return nil, stopped
     end
+    local modes = cooldown.types(marks, needs.GAMEMODES, needs.MODULE) -- without it, only the needs are missing
     -- More than one thread can run the same program. The right ones have a task for each frame: bit 31 of its number.
     local threads, own_threads = {}, 0
     for i = 0, count - 1 do
@@ -1569,10 +1618,21 @@ function cooldown.find_root()
         return nil, string.format("thread of the story (%d of %d, without a task)", own_threads, count)
     end
     cooldown.mark(marks, base + ADDRESS.threads, u64(t, 0))
-    return { threads = threads, gm = gm, sb = sb, marks = marks }
+    return { threads = threads, gm = gm, sb = sb, modes = modes, marks = marks }
 end
 
--- From the thread to the owners of the rules. Returns their list and the marks; or nil and where it stopped.
+-- Does the object at `address` have these marks, made for the address 0?
+function cooldown.looks_like(address, marks)
+    for _, m in ipairs(cooldown.good_address(address) and marks or {}) do
+        if peek(address + m[1]) ~= m[2] then
+            return false
+        end
+    end
+    return cooldown.good_address(address)
+end
+
+-- From the thread to the owners of the rules. Returns their list and the marks; or nil and where it stopped. On the
+-- way it leaves in needs.module the one with the last meal and the last sleep.
 function cooldown.follow(thread, root)
     local marks = {}
     local d = mem(thread + 0x2B0, 0x20)
@@ -1628,11 +1688,14 @@ function cooldown.follow(thread, root)
             or "got " .. cooldown.came)
     end
     local owners, owner_marks, others_of = {}, pointer_marks(0, root.gm + 0x88 * cooldown.OWNER[1]), ""
+    local needs_marks = root.modes and pointer_marks(0, root.modes + 0x88 * needs.MODULE[1])
+    needs.module = nil
     for _, item in ipairs(modules) do
-        local good = #owners < 6 and cooldown.good_address(item.p)
-        for _, m in ipairs(good and owner_marks or {}) do
-            good = good and peek(item.p + m[1]) == m[2]
+        if needs_marks and needs.module == nil and cooldown.looks_like(item.p, needs_marks) then
+            needs.module = item.p
+            cooldown.mark(marks, item.held_at, item.p)
         end
+        local good = #owners < 6 and cooldown.looks_like(item.p, owner_marks)
         d = good and cooldown.object(marks, item.p, 0x30, root.gm, cooldown.OWNER)
         local who = d and cooldown.WHO[buffer.readu32(d, 0x20)]
         if who then
@@ -1749,12 +1812,12 @@ end
 
 -- When the search can start. Each slow read delays a frame: the mod does up to some 20 in a row and, if the game keeps
 -- touching this, it stays at a little more than one per second.
-function cooldown.next_turn()
-    return math.max(now, searches.cooldown.spent - 15)
+function cooldown.next_turn(search)
+    return math.max(now, search.spent - 15)
 end
 
 function searches.cooldown()
-    if not peek_works or mode.cooldown == "never" then
+    if not peek_works or mode.cooldown == "never" and mode.needs == "never" then
         return true -- without peek() there is no way to know if an object moved
     end
     local good, stopped = true, nil
@@ -1777,7 +1840,7 @@ function searches.cooldown()
         cooldown.rules = nil
         return false, stopped
     elseif not good or not cooldown.bound() then
-        searches.cooldown.pause = math.max(1, cooldown.next_turn() - now)
+        searches.cooldown.pause = math.max(1, cooldown.next_turn(searches.cooldown) - now)
         return false -- it changed during the search: try again, and until then what was known still counts
     end
     cooldown.rules = rules
@@ -1863,12 +1926,12 @@ function cooldown.update()
     end
     cooldown.when = now + 0.25
     cooldown.jason, cooldown.lucia = nil, nil
-    if mode.cooldown == "never" then
+    if mode.cooldown == "never" and mode.needs == "never" then
         return
     end
     if not searches.cooldown.requested and (cooldown.rules == nil or not cooldown.bound()) then
         request("cooldown", true) -- until it is read again, what was known still counts
-        searches.cooldown.when = cooldown.next_turn()
+        searches.cooldown.when = cooldown.next_turn(searches.cooldown)
     end
     local current = call("CLOCK::_GET_SECONDS_SINCE_BASE_YEAR", "->i32")
     local ms = call("MISC::_GET_GAME_TIMER_NON_SCALED_CLIPPED", "->i32")
@@ -1909,7 +1972,89 @@ function cooldown.update()
     end
 end
 
-local SEARCH_ORDER = { "slots", "settings", "engine", "screens", "keys", "rows", "cooldown" }
+-- The last meal and the last sleep of the character being played.
+function searches.needs()
+    if not peek_works or mode.needs == "never" then
+        return true
+    end
+    if searches.cooldown.requested or not cooldown.path_valid() then
+        searches.needs.pause = 1 -- the way to the module comes first
+        return false
+    end
+    local marks, who, module, root = {}, game.who, needs.module, cooldown.root
+    if module == nil then
+        return false, "module of the game modes" .. (root.modes and "" or ", types")
+    end
+    cooldown.came = "nothing"
+    local d = cooldown.object(marks, module, 0x50, root.modes, needs.MODULE)
+    local p = d and cooldown.link(marks, d, 0x38, module)
+    d = p and cooldown.object(marks, p, 0x20, root.modes, needs.SAVED)
+    p = d and cooldown.link(marks, d, 0x18, p)
+    d = p and mem(p, 0x38) -- one place for each character
+    if d and buffer.readu32(d, 0x08) == 2 and buffer.readu32(d, 0x10) == 8 then
+        cooldown.mark(marks, p, u64(d, 0))
+        p = cooldown.link(marks, d, 0x28 + 8 * needs.OF[who].place, p)
+        d = p and cooldown.object(marks, p, 0x78, root.modes, needs.OF[who])
+        p = d and cooldown.link(marks, d, 0x70, p)
+        d = p and mem(p, 0x18)
+    else
+        p, d = nil, nil
+    end
+    local times = {}
+    if d then
+        cooldown.mark(marks, p, u64(d, 0))
+        -- each item: the time and, after it, what it was
+        for _, item in ipairs(cooldown.items(marks, d, p, 64) or {}) do
+            local what = needs.KINDS[math.floor(item.p / 2 ^ 32)]
+            if what ~= nil then
+                times[what] = item.p % 2 ^ 32
+                cooldown.mark(marks, item.held_at, item.p)
+            end
+        end
+    end
+    if times.hunger == nil or times.sleep == nil then
+        return false, string.format("last meal and sleep of %s (got %s)", who, cooldown.came)
+    elseif not still_valid(marks) or not cooldown.path_valid() then
+        searches.needs.pause = math.max(1, cooldown.next_turn(searches.needs) - now)
+        return false -- it changed during the search
+    end
+    needs.times[who], needs.marks, needs.from, needs.who = times, marks, module, who
+    return true
+end
+
+-- Twice a second. While the search goes on, the times already read still count.
+function needs.update()
+    if now < needs.when or mode.needs == "never" then
+        return
+    end
+    needs.when = now + 0.5
+    if not searches.needs.requested and not searches.cooldown.requested
+        and (needs.who ~= game.who or needs.from ~= needs.module or not still_valid(needs.marks)) then
+        request("needs", true)
+        searches.needs.when = cooldown.next_turn(searches.needs)
+    end
+    local times, current = needs.times[game.who], call("CLOCK::_GET_SECONDS_SINCE_BASE_YEAR", "->i32")
+    if times == nil or current == nil then
+        needs.hunger, needs.sleep, needs.shown = nil, nil, nil
+        return
+    end
+    for what, lasts in pairs(needs.LASTS) do
+        local left, before = clamp(1 - (current - times[what]) / lasts, 0, 1), needs[what]
+        -- Like the bars of the game, they show up when something happens: one ran out, or the character ate or slept.
+        if needs.shown == game.who and (left == 0 and before > 0 or left > before + 0.01) then
+            needs.shown_until = now + TIME.changed
+        end
+        if needs.notices < 60 and (needs.shown ~= game.who or math.ceil(left * 10) ~= math.ceil(before * 10)) then
+            needs.notices = needs.notices + 1 -- one line for each tenth of a bar, to check in vise.log
+            log(string.format("needs at %.2f s: %s %s=%.1f%%, %.1f hours of the game ago", now, game.who, what,
+                left * 100, (current - times[what]) / 3600))
+        end
+        needs[what] = left
+    end
+    needs.shown = game.who
+end
+
+local SEARCH_ORDER = { "slots", "settings", "engine", "screens", "keys", "rows", "cooldown", "needs" }
 for _, name in ipairs(SEARCH_ORDER) do
     searches[name] = { run = searches[name], requested = name ~= "engine" and name ~= "rows", when = 0, pause = 1,
         remembered = {}, spent = 0, notices = 0 }
@@ -1945,7 +2090,7 @@ local function run_searches()
                 end
             end
             if slow_reads > before then
-                -- only the cooldown search looks at it: see cooldown.next_turn()
+                -- only the searches in the game's scripts look at it: see cooldown.next_turn()
                 b.spent = math.max(b.spent, now) + 0.75
                 -- with the menu open nobody notices the delay of one read, and its keys show up right away
                 next_read = now + (UI.busy() and 0.03 or BETWEEN_READS)
@@ -2095,6 +2240,7 @@ local function read_memory()
         panel.update()
         help.update()
         cooldown.update()
+        needs.update()
     end
     local summary = string.format("game settings: read=%s area=%.3fx%.3f text=%s radar=%s large_map=%s bars=%s",
         tostring(setting.game), setting.x, setting.y, tostring(setting.letter), tostring(setting.radar),
@@ -2235,7 +2381,7 @@ end
 
 -- The slot of the game that rules each part of the mod.
 local BELONGS_TO = {
-    body = "bars", cardio = "bars", focus = "bars",
+    body = "bars", cardio = "bars", focus = "bars", needs = "bars",
     date = "minimap", weather = "minimap", clock = "minimap",
     speed = "panel", revs = "panel", fuel = "panel", range = "panel",
     bond = "minimap", profile = "minimap", cooldown = "minimap",
@@ -2314,6 +2460,8 @@ local function wants(key)
         return false
     elseif editing then
         return true
+    elseif key == "needs" and needs.shown == nil then
+        return false
     elseif BELONGS_TO[key] == "minimap" and not in_game("minimap", setting.radar ~= 2) then
         return false
     elseif m == "always" then
@@ -2328,9 +2476,11 @@ local function wants(key)
         return game_clock_shown() or now < duo.visible_until(key)
     elseif BELONGS_TO[key] == "panel" then -- with the panel, the fuel ring is the one in it
         return key ~= "fuel" and game.car and (in_game("rings", called()) or now < panel_until)
-    elseif key == "body" then
-        return now < body_until or game_bar_shown("health") or game_bar_shown("stamina") or game_bar_shown("focus")
-            or in_game("oxygen", false)
+    elseif key == "body" or key == "needs" then
+        -- Aiming brings the focus bar alone, so that one does not call these. In a fight health comes too, and they
+        -- still wait for the player to stop aiming.
+        return not game.aiming and (now < (key == "body" and body_until or needs.shown_until)
+            or game_bar_shown("health") or game_bar_shown("stamina") or in_game("oxygen", false))
     end
     return game_bar_shown(key == "cardio" and "stamina" or "focus")
 end
@@ -2357,7 +2507,7 @@ end
 -- The game's bars are stacked, and a hidden one takes no room (one that is fading out does). The physique comes after
 -- the last one; what stays on screen without the bars uses the place of when all three show.
 local WITH_ALL = { stamina = 66, focus = 96, body = 126 }
-local height = { stamina = 66, focus = 96, body = 126 }
+local height = { stamina = 66, focus = 96, body = 126, needs = 156 }
 local seen_at = {}
 
 local function takes_room(slot, imitated)
@@ -2378,6 +2528,11 @@ local function stack()
         end
     end
     height.body = (editing or mode.body == "always") and WITH_ALL.body or y
+    height.needs = (editing or mode.needs == "always") and WITH_ALL.body or height.body
+    -- when only these two bars show up, the physique takes no room either
+    if mode.body ~= "never" and (editing or mode.needs == "always" or alpha.body > 0) then
+        height.needs = height.needs + BAR.step
+    end
 end
 
 -- How much the car panel went up to make room for the route and the street name. The mod's part goes up with it, unless
@@ -2488,6 +2643,20 @@ local function bar(x, top, w, h, color)
     rectangle(x + BAR.border, top + BAR.border, w - BAR.border * 2, h - BAR.border * 2, color)
 end
 
+-- A bar that can be partly empty, like the ones of the game: the full part ends in a dark line, and then comes the
+-- track, up to the end.
+local function meter(x, top, w, h, left, color, empty)
+    local border = BAR.border
+    local full = left <= 0 and border or left >= 1 and w or math.max(border * 3, w * left) -- where the full part ends
+    rectangle(x, top, w, h, COLOR.dark)
+    if full > border then
+        rectangle(x + border, top + border, full - border * 2, h - border * 2, color)
+    end
+    if full < w - border then
+        rectangle(x + full, top + border, w - border - full, h - border * 2, empty)
+    end
+end
+
 -- Four joined marks: the ones of the level in the color of the bar, the missing ones in the color the bar has when
 -- empty.
 local function draw_marks(top, level, color, empty)
@@ -2512,17 +2681,9 @@ end
 -- Menu keys ----------------------------------------------------------------------------------
 -- The kit draws controller buttons. On the keyboard, the key the player saved in the game goes in their place.
 
--- If the controller is the one in use. The game receives the keyboard as if it were a controller, and that fools the
--- kit: here a controller button only counts without any key together, or right before.
-function keys.on_controller()
-    if keys.seen_at == now then
-        return keys.controller
-    end
-    keys.seen_at = now
-    if Input.device() ~= "pad" then
-        keys.controller = false
-        return false
-    end
+-- Which device is in use. The game receives the keyboard as if it were a controller, and that fools the kit: here a
+-- controller button only counts without any key together, or right before.
+function keys.read_device()
     local button, keycode = keys.controller, false
     for _, b in ipairs({ "A", "B", "X", "Y", "LB", "RB", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT" }) do
         button = button or vise.input.pad_is_down(b)
@@ -2530,17 +2691,50 @@ function keys.on_controller()
     for _, axis in ipairs({ "LX", "LY" }) do
         button = button or math.abs(vise.input.pad_axis(axis)) > 0.6
     end
+    -- A controller that VISE does not see, but the game does: the kit hears it by the game's actions. The directions
+    -- stay out, since the mouse wheel may arrive as one.
+    for _, action in ipairs({ "accept", "back", "alt", "extra", "tab_left", "tab_right" }) do
+        button = button or Input.held(action)
+    end
     for t = 1, 0xFE do
-        keycode = keycode or vise.input.is_down(t)
+        -- Windows numbers the controller buttons as keys too (C3 to DA). And Steam presses Esc for B: with the
+        -- controller already in use, Esc alone does not change that.
+        if (t < 0xC3 or t > 0xDA) and not (t == 0x1B and keys.controller) then
+            keycode = keycode or vise.input.is_down(t)
+        end
     end
     if keycode then
         keys.pressed_at = now
     end
     keys.controller = button and now - (keys.pressed_at or -1) > 0.3
-    if not keys.controller then
-        Input.set_device("keyboard")
+    Input.set_device(keys.controller and "pad" or "keyboard")
+    return keys.controller
+end
+
+function keys.on_controller()
+    if keys.seen_at ~= now then
+        keys.seen_at = now
+        if Input.device() ~= "pad" then
+            keys.controller = false
+        else
+            keys.read_device()
+        end
     end
     return keys.controller
+end
+
+-- Where the button is in the sheet, on a PlayStation controller.
+function keys.playstation_button(button)
+    local family = vise.input.pad_type ~= nil and vise.input.pad_type() or "none"
+    return (family == "dualsense" or family == "dualshock") and keys.playstation[button] or nil
+end
+
+-- A square of the sheet.
+function keys.piece(sheet, where, x, y, side, color)
+    Draw.image(sheet, x, y, side, side, color or COLOR.white, {
+        where[1] / keys.width, where[2] / keys.height,
+        (where[1] + keys.side) / keys.width, (where[2] + keys.side) / keys.height,
+    })
 end
 
 -- The width and the height of a button, with height `h`: the arrows are four keys in a row.
@@ -2552,22 +2746,22 @@ function keys.measure(button, h)
 end
 
 function keys.draw(button, x, y, w, h, color, piece)
-    local actions, sheet = keys.buttons[button], nil
-    if actions ~= nil and not keys.on_controller() then
+    local actions, sheet, on_controller = keys.buttons[button], nil, keys.on_controller()
+    local playstation = on_controller and keys.playstation_button(button)
+    if actions ~= nil and (playstation or not on_controller) then
         sheet = Draw.picture(keys.file)
     end
     if sheet == nil then
         return keys.kit_draw(button, x, y, w, h, color, piece)
+    elseif playstation then
+        keys.piece(sheet, playstation, x, y + (h - w) / 2, w, color)
+        return true
     end
     -- The place of the tab buttons is long, and the key is square: it goes in the middle, at the right size.
     local side = math.abs(w - h * #actions) < 0.5 and h or keys.side / 2
     x, y = snap(x + (w - side * #actions) / 2), snap(y + (h - side) / 2)
     for i, action in ipairs(actions) do
-        local where = keys.sheet[keys.shown[action]]
-        Draw.image(sheet, x + side * (i - 1), y, side, side, color or COLOR.white, {
-            where[1] / keys.width, where[2] / keys.height,
-            (where[1] + keys.side) / keys.width, (where[2] + keys.side) / keys.height,
-        })
+        keys.piece(sheet, keys.sheet[keys.shown[action]], x + side * (i - 1), y, side, color)
     end
     return true
 end
@@ -2883,6 +3077,17 @@ function draw.training()
     end
 end
 
+function draw.needs()
+    Draw.set_alpha(alpha.needs)
+    for i, what in ipairs({ "hunger", "sleep" }) do
+        local y = BAR.step * (i - 1)
+        disc(0, y)
+        icon(SHEET[what] * SHEET.body, SHEET.duo_y, SHEET.body, 0, y, COLOR[what])
+        meter(BAR.x - BAR.icon_x, y - BAR.h / 2, BAR.needs_w, BAR.h, needs[what] or 1, COLOR[what],
+            COLOR[what .. "_empty"])
+    end
+end
+
 -- Date, weather and clock: each one with the text, the letter size, the width and the right end, set by measure_line.
 -- `fits` says if there is room for it.
 local line = { date = {}, weather = {}, clock = { fits = true } }
@@ -3105,6 +3310,8 @@ local function anchor(part)
     local mx, my = (1 - setting.x) / 2 * Draw.width(), (1 - setting.y) / 2 * Draw.height()
     if part == "body" then
         return BAR.icon_x + mx, height.body + my
+    elseif part == "needs" then
+        return BAR.icon_x + mx, height.needs + my
     elseif part == "training" then
         return BAR.x + mx, BAR.without_health + BAR.h / 2 + my
     end
@@ -3119,7 +3326,7 @@ local function anchor(part)
     return line[part].x, y + CLOCK.margin
 end
 
-local ORDER = { "training", "body", "clock", "date", "weather", "car", "bond", "profile" }
+local ORDER = { "training", "body", "needs", "clock", "date", "weather", "car", "bond", "profile" }
 local ITEMS = {
     training = { "cardio", "focus" }, car = { "speed", "revs", "fuel", "range" },
     profile = { "profile", "cooldown" },
@@ -3409,16 +3616,16 @@ page = UI.page({
     title = "HUD Manager",
     tabs = {
         { name = "General", rows = general },
-        { name = "Bars", rows = part_rows({ "body", "training" }) },
+        { name = "Bars", rows = part_rows({ "body", "training", "needs" }) },
         { name = "Minimap", rows = part_rows({ "date", "weather", "clock" }) },
         { name = "Car", rows = car },
         { name = "Duo", rows = duo.rows() },
     },
     on_open = keys.check,
 })
--- F3 only: the kit's F7 may already be taken, and its LB + RB opened the options in the middle of the game. The
--- keyboard may reach the game as a controller (Tab as LB and Q as RB), and on the controller holding LB is the weapon
--- wheel.
+-- No controller shortcut: the kit's F7 may already be taken, and its LB + RB opened the options in the middle of the
+-- game. The keyboard may reach the game as a controller (Tab as LB and Q as RB), and on the controller holding LB is
+-- the weapon wheel. On the controller, the way in is the game's Settings, below.
 UI.open_with(page, { key = "F3" })
 
 -- The page is made once, in English: a change of language only changes its words.
@@ -3474,7 +3681,8 @@ function language.check()
 end
 
 -- The game's Settings > Display: a section with on and off switches ---------------------------
--- The game only lends switches to mods; place and size stay in F3.
+-- The game only lends switches to mods; place and size stay in the page of F3. The last switch opens that page, so
+-- nobody needs a keyboard.
 
 -- The rows of the section, in screen order: the name, the description the game shows when it is selected (up to 255
 -- bytes) and the parts it turns on. VISE takes 8 rows at most, so two of them turn on more than one part; in F3 each
@@ -3495,11 +3703,11 @@ local NATIVE_ROWS = {
     { "Relationship, profile and cooldown",
         "Shows, to the right of the minimap, the relationship of the duo, the criminal profile of each one "
         .. "and the time left until you can switch.", "bond", "profile", "cooldown" },
-    { "Move and resize on exit",
-        "When you leave this menu, the move mode opens: you can change the position and size of each part. "
-        .. "The other options are on the F3 key." },
+    { "All options on exit",
+        "When you leave this menu, every option of HUD Manager opens, with the position and size of each part. "
+        .. "On the keyboard, F3 does the same." },
 }
-local open_editor = false
+local open_page = false
 
 local function build_native_section()
     local g = vise.gameui
@@ -3528,7 +3736,7 @@ local function build_native_section()
         end
         local added, why = g.settings.row_add(section, language.text(n[1]), "bool", enabled, function(on)
             if #n == 2 then
-                open_editor = on
+                open_page = on
             end
             for i = 3, #n do
                 set_mode(option[n[i]], on and option[n[i]].modes[1][1] or "never")
@@ -3570,9 +3778,12 @@ local function read_game(dt)
         build_native_section()
         log_cost()
     end
-    if open_editor and game.ready and not game.hidden and not covered and not UI.busy() then
-        open_editor, native.rebuild = false, true
-        UI.focus(editor)
+    if open_page then
+        keys.read_device() -- the page starts with the buttons of the device that asked for it
+        if game.ready and not game.hidden and not covered and not UI.busy() then
+            open_page, native.rebuild = false, true
+            UI.focus(page)
+        end
     end
 end
 

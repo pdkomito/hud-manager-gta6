@@ -1,6 +1,7 @@
 """Draws the keyboard and mouse keys the menu shows: scripts/hud_manager/keys.png.
 
 Squares of 64, one every 68, 15 per row, in the order hud_manager.luau expects (by the key's number on Windows).
+Row 7 has the buttons of a PlayStation controller.
 Needs Pillow and the fonts listed in tools/README.md, in tools/fonts.
 Usage: python tools/draw_keys.py
 """
@@ -8,7 +9,7 @@ from PIL import Image, ImageDraw
 
 from letters import PICTURES, font, write_png
 
-SHEET = (1024, 512)
+SHEET = (1024, 1024)
 SIDE, STEP, PER_ROW = 64, 68, 15
 SS = 8  # supersampling
 WHITE, SHADE, INK, ACCENT = (255, 255, 255, 255), (196, 198, 206, 255), (30, 30, 38, 255), (240, 98, 146, 255)
@@ -17,6 +18,7 @@ KEYS = [*"ABCDEFGHIJKLMNOPQRSTUVWXYZ", *"0123456789", *(f"F{n}" for n in range(1
         *"""Esc Tab CAPS+LOCK Shift Shift Ctrl Ctrl Alt Alt Space Enter BACK+SPACE Ins Del Home End PAGE+UP PAGE+DOWN
         Pause :up :down :left :right , . / ; ' - = [ ] \\ `""".split(), *(f"NUM+{n}" for n in range(10)),
         *"NUM++ NUM+- NUM+* NUM+/ NUM+. :mouse1 :mouse2 :mouse3 :mouse4 :mouse5".split()]
+PLAYSTATION, PLAYSTATION_ROW = ("cross", "circle", "square", "triangle", "L1", "R1"), 7
 ARROWS = {":up": ((0, -1), (1, 0)), ":down": ((0, 1), (1, 0)), ":left": ((-1, 0), (0, 1)), ":right": ((1, 0), (0, 1))}
 
 
@@ -76,10 +78,36 @@ def mouse(draw, button):
             draw.rounded_rectangle(u(5, y, 11.5, y + 11), 3 * SS, ACCENT if button == n else WHITE)
 
 
+def controller_button(draw, name):
+    """A disc with the shape, or a pill with the name, like the buttons the kit draws for Xbox."""
+    if name in ("L1", "R1"):
+        draw.rounded_rectangle(u(0, 12.8, 64, 51.2), 11.5 * SS, INK)
+        draw.rounded_rectangle(u(2.6, 15.4, 61.4, 48.6), 9.6 * SS, WHITE)
+        f = font("BarlowCondensed-SemiBold.ttf", None, 34 * SS)
+        draw.text((32 * SS, 32 * SS - f.getbbox("H", anchor="ls")[1] / 2), name, INK, f, anchor="ms")
+        return
+    draw.ellipse(u(0, 0, 64, 64), INK)
+    draw.ellipse(u(4.3, 4.3, 59.7, 59.7), WHITE)
+    thick = round(5.5 * SS)
+    if name == "circle":
+        draw.ellipse(u(17, 17, 47, 47), outline=INK, width=thick)
+    elif name == "square":
+        draw.rectangle(u(18.5, 18.5, 45.5, 45.5), outline=INK, width=thick)
+    else:
+        lines_of = {"cross": [(19, 19, 45, 45), (45, 19, 19, 45)],
+                    "triangle": [(32, 17, 47.5, 43.5), (47.5, 43.5, 16.5, 43.5), (16.5, 43.5, 32, 17)]}
+        for x1, y1, x2, y2 in lines_of[name]:
+            draw.line(u(x1, y1, x2, y2), INK, thick)
+            for x, y in ((x1, y1), (x2, y2)):
+                draw.ellipse(u(x - 2.75, y - 2.75, x + 2.75, y + 2.75), INK)
+
+
 def key(name):
     im = Image.new("RGBA", (SIDE * SS, SIDE * SS))
     draw = ImageDraw.Draw(im)
-    if name.startswith(":mouse"):
+    if name in PLAYSTATION:
+        controller_button(draw, name)
+    elif name.startswith(":mouse"):
         mouse(draw, int(name[-1]))
     elif name in ARROWS:
         arrow(draw, *ARROWS[name], cap(draw))
@@ -96,6 +124,8 @@ def main():
     sheet = Image.new("RGBA", SHEET, (255, 255, 255, 0))
     for i, name in enumerate(KEYS):
         sheet.paste(key(name), (i % PER_ROW * STEP, i // PER_ROW * STEP))
+    for i, name in enumerate(PLAYSTATION):
+        sheet.paste(key(name), (i * STEP, PLAYSTATION_ROW * STEP))
     write_png(sheet, PICTURES / "keys.png")
 
 

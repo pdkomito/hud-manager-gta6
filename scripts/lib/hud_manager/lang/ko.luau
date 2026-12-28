@@ -12,6 +12,8 @@ return {
         ["Never"] = "안 함",
         ["Cardio and focus"] = "유산소와 집중력",
         ["Four marks under stamina and focus."] = "기력과 집중력 아래의 표시 네 개입니다.",
+        ["Hunger and tiredness"] = "배고픔과 피곤함",
+        ["Two bars that run down until you eat or sleep."] = "먹거나 잘 때까지 줄어드는 막대 두 개입니다.",
         ["Date"] = "날짜",
         ["Day of the week and date, on the clock line."] = "시계 줄에 요일과 날짜를 표시합니다.",
         ["With the clock"] = "시계와 함께",
@@ -101,9 +103,10 @@ return {
         ["Shows, to the right of the minimap, the relationship of the duo, the criminal profile of each one "
             .. "and the time left until you can switch."] =
             "미니맵 오른쪽에 두 사람의 관계, 각자의 범죄 프로파일, 캐릭터를 바꿀 수 있을 때까지 남은 시간을 표시합니다.",
-        ["Move and resize on exit"] = "나갈 때 이동 및 크기 조절",
-        ["When you leave this menu, the move mode opens: you can change the position and size of each part. "
-            .. "The other options are on the F3 key."] =
-            "이 메뉴에서 나가면 이동 모드가 열려 각 요소의 위치와 크기를 바꿀 수 있습니다. 다른 설정은 F3 키에 있습니다.",
+        ["All options on exit"] = "나갈 때 모든 설정 열기",
+        ["When you leave this menu, every option of HUD Manager opens, with the position and size of each part. "
+            .. "On the keyboard, F3 does the same."] =
+            "이 메뉴에서 나가면 HUD Manager의 모든 설정이 열리며, 각 요소의 위치와 크기도 바꿀 수 있습니다. "
+            .. "키보드에서는 F3 키로도 열립니다.",
     },
 }

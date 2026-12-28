@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- **Hunger and tiredness:** two new bars below the body. They run down until your character eats or sleeps.
+- **Aiming hides the physique:** while you aim, only the game's focus bar stays on screen.
+- **Everything works on a controller:** **Settings → Display → HUD Manager → All options on exit** opens every option, the same as F3.
+- **PlayStation buttons** on screen when you play with a DualShock 4 or a DualSense.
+- Tested on VISE 1.1.0.
+
 ## 1.0.0
 
 First public version.

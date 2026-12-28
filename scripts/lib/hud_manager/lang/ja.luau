@@ -13,6 +13,8 @@ return {
         ["Never"] = "表示しない",
         ["Cardio and focus"] = "有酸素とフォーカス",
         ["Four marks under stamina and focus."] = "スタミナとフォーカスの下に出る4つの目盛りです。",
+        ["Hunger and tiredness"] = "空腹と疲労",
+        ["Two bars that run down until you eat or sleep."] = "食べるか眠るまで減っていく2本のバーです。",
         ["Date"] = "日付",
         ["Day of the week and date, on the clock line."] = "時計の行に、曜日と日付を表示します。",
         ["With the clock"] = "時計と一緒に",
@@ -102,9 +104,10 @@ return {
         ["Shows, to the right of the minimap, the relationship of the duo, the criminal profile of each one "
             .. "and the time left until you can switch."] =
             "ミニマップの右に、2人の関係、それぞれの犯罪プロファイル、切り替えられるまでの時間を表示します。",
-        ["Move and resize on exit"] = "終了時に移動とサイズ変更",
-        ["When you leave this menu, the move mode opens: you can change the position and size of each part. "
-            .. "The other options are on the F3 key."] =
-            "このメニューを閉じると移動モードが開き、各パーツの位置とサイズを変えられます。他の設定はF3キーにあります。",
+        ["All options on exit"] = "終了時に全設定を開く",
+        ["When you leave this menu, every option of HUD Manager opens, with the position and size of each part. "
+            .. "On the keyboard, F3 does the same."] =
+            "このメニューを閉じるとHUD Managerの全設定が開き、各パーツの位置とサイズも変えられます。"
+            .. "キーボードではF3キーでも開きます。",
     },
 }

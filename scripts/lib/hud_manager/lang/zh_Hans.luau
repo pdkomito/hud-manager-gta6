@@ -13,6 +13,8 @@ return {
         ["Never"] = "从不",
         ["Cardio and focus"] = "有氧与专注",
         ["Four marks under stamina and focus."] = "耐力值和专注值下方的四格标记。",
+        ["Hunger and tiredness"] = "饥饿与疲惫",
+        ["Two bars that run down until you eat or sleep."] = "两条会逐渐减少的状态条，进食或睡觉后恢复。",
         ["Date"] = "日期",
         ["Day of the week and date, on the clock line."] = "在时钟一行显示星期和日期。",
         ["With the clock"] = "与时钟一起",
@@ -102,9 +104,10 @@ return {
         ["Shows, to the right of the minimap, the relationship of the duo, the criminal profile of each one "
             .. "and the time left until you can switch."] =
             "在小地图右侧显示两人的感情、各自的犯罪侧写，以及距离可以切换角色的剩余时间。",
-        ["Move and resize on exit"] = "退出时移动和缩放",
-        ["When you leave this menu, the move mode opens: you can change the position and size of each part. "
-            .. "The other options are on the F3 key."] =
-            "离开此菜单后会打开移动模式，可更改每个部分的位置和尺寸。其他选项请按 F3 键。",
+        ["All options on exit"] = "退出时打开全部选项",
+        ["When you leave this menu, every option of HUD Manager opens, with the position and size of each part. "
+            .. "On the keyboard, F3 does the same."] =
+            "离开此菜单后会打开 HUD Manager 的全部选项，包括每个部分的位置和尺寸。"
+            .. "使用键盘时按 F3 键也可以。",
     },
 }
