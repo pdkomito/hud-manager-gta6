@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- **Lines up with body armor on:** the armor bar pushes the game's bars down, and the physique, hunger, tiredness and level marks now move with them.
+- **Move on screen:** the name of the part you are moving no longer covers the parts around it.
+
 ## 1.1.0
 
 - **Hunger and tiredness:** two new bars below the body. They run down until your character eats or sleeps.

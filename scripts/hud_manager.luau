@@ -23,7 +23,7 @@ local UI = require("ui_kit")
 local Draw, Input = UI.draw, UI.input
 local LETTERS = require("hud_manager/letters") -- made by tools/letters.py
 local PICTURES = "hud_manager/"
-local VERSION = "1.1.0"
+local VERSION = "1.1.1"
 
 -- Measures of the game HUD ------------------------------------------------------------------
 -- In pixels of 1920x1080 with the safe zone at its maximum. The kit converts them to other resolutions.
@@ -31,6 +31,7 @@ local VERSION = "1.1.0"
 local BAR = {
     icon_x = 45, x = 62, step = 30, -- the middle of the icon, the start of the bar and the distance between lines
     after_health = 66, without_health = 45, -- the height of the next line: even hidden, health leaves a gap
+    armor = 5, -- how far the armor, a thin bar above health, pushes all of them down
     w = 216, h = 16, border = 1.5, -- the bar of someone at level 100; the border is inside the 16
     needs_w = 108, -- hunger and tiredness: half of it
     mark_w = 15, mark_h = 6, -- each training mark; the height already counts the border
@@ -902,12 +903,14 @@ end
 
 -- The game has a slot for each part of the HUD, with its state already decided: 1, 4 and 5 on screen; 2 removed at once
 -- (focus, quick menu, death, cutscene); 8 and 10 hidden slowly; 0 not decided yet.
--- The last three are optional, and the mod works without them: the quick navigation, on screen while the down button is
--- held, the next turn of the route and the street name.
+-- The last four are optional, and the mod works without them: the armor, the quick navigation, on screen while the down
+-- button is held, the next turn of the route and the street name.
 local FIRST_SLOT, LAST_SLOT = 25, 116
 local SLOTS = {
     { "minimap", 34 }, { "clock", 116 }, { "bars", 59 }, { "health", 62 }, { "stamina", 63 }, { "oxygen", 87 },
-    { "focus", 60 }, { "panel", 68 }, { "rings", 31 }, { "navigation", 79, optional = true },
+    { "focus", 60 }, { "panel", 68 }, { "rings", 31 },
+    { "armor", 64, optional = true },
+    { "navigation", 79, optional = true },
     { "route", 92, optional = true },
     { "street", 25, optional = true },
 }
@@ -2505,7 +2508,8 @@ local function update_alphas(dt)
 end
 
 -- The game's bars are stacked, and a hidden one takes no room (one that is fading out does). The physique comes after
--- the last one; what stays on screen without the bars uses the place of when all three show.
+-- the last one; what stays on screen without the bars uses the place of when all three show. The armor pushes all of
+-- them down.
 local WITH_ALL = { stamina = 66, focus = 96, body = 126 }
 local height = { stamina = 66, focus = 96, body = 126, needs = 156 }
 local seen_at = {}
@@ -2518,17 +2522,18 @@ local function takes_room(slot, imitated)
 end
 
 local function stack()
-    local y = takes_room("health", true) and BAR.after_health or BAR.without_health
+    local armor = takes_room("armor", false) and BAR.armor or 0
+    local y = armor + (takes_room("health", true) and BAR.after_health or BAR.without_health)
     for _, bar in ipairs({ "stamina", "oxygen", "focus" }) do
         if takes_room(bar, bar ~= "oxygen") then
             height[bar] = y
             y = y + BAR.step
-        elseif editing or mode.training == "always" then
-            height[bar] = WITH_ALL[bar]
+        elseif WITH_ALL[bar] ~= nil and (editing or mode.training == "always") then
+            height[bar] = armor + WITH_ALL[bar]
         end
     end
-    height.body = (editing or mode.body == "always") and WITH_ALL.body or y
-    height.needs = (editing or mode.needs == "always") and WITH_ALL.body or height.body
+    height.body = (editing or mode.body == "always") and armor + WITH_ALL.body or y
+    height.needs = (editing or mode.needs == "always") and armor + WITH_ALL.body or height.body
     -- when only these two bars show up, the physique takes no room either
     if mode.body ~= "never" and (editing or mode.needs == "always" or alpha.body > 0) then
         height.needs = height.needs + BAR.step
@@ -3426,9 +3431,9 @@ local function draw_hints()
         widths[i] = { Draw.measure(language.text(a[1]), size, "bold"), (keys.measure(a[2], tall)) }
         total = total + widths[i][1] + 8 + widths[i][2] + (i > 1 and 24 or 0)
     end
-    local x, y = round(Draw.width() - 38 - total), 1014
-    Draw.round_rect(x, y, round(total), 40, 8, COLOR.tag)
-    x = x + 12
+    local left, y = round(Draw.width() - 38 - total), 1014
+    Draw.round_rect(left, y, round(total), 40, 8, COLOR.tag)
+    local x = left + 12
     for i, a in ipairs(HINTS) do
         Draw.text(language.text(a[1]), x, y + 14, { size = size, face = "bold", color = COLOR.text, capline = true })
         x = x + widths[i][1] + 8
@@ -3436,9 +3441,10 @@ local function draw_hints()
         keys.draw(a[2], x, y + 20 - h / 2, w, h)
         x = x + w + 24
     end
+    return left
 end
 
-local editor = { blur = false, selected = 1, holding = 0 }
+local editor = { blur = false, selected = 1, holding = 0, hints = 0 }
 
 function editor:_opened()
     editing = true
@@ -3505,6 +3511,30 @@ function editor:update(dt)
     return true
 end
 
+-- Where the name of the selected part goes: above it, to its right, below, or past every part of its row. The first one
+-- that covers no other part.
+function editor:label_place(c, width)
+    local middle, past = (c[2] + c[4]) / 2 - 13, c[3]
+    for _, b in pairs(boxes) do
+        if middle < b[4] + 6 and middle + 26 > b[2] - 6 then
+            past = math.max(past, b[3])
+        end
+    end
+    local spots = { { c[1] - 7, c[2] - 38 }, { c[3] + 12, middle }, { c[1] - 7, c[4] + 12 }, { past + 12, middle } }
+    for _, spot in ipairs(spots) do
+        local x, y = clamp(spot[1], 8, Draw.width() - width - 8), spot[2]
+        -- the bottom belongs to the buttons, from where they start
+        local free = y >= 8 and y + 26 <= (x + width + 6 < self.hints and 1072 or 1006)
+        for _, b in pairs(boxes) do
+            free = free and not (x < b[3] + 6 and x + width > b[1] - 6 and y < b[4] + 6 and y + 26 > b[2] - 6)
+        end
+        if free then
+            return snap(x), snap(y)
+        end
+    end
+    return snap(clamp(c[1] - 7, 8, Draw.width() - width - 8)), snap(c[2] > 60 and c[2] - 38 or c[4] + 12)
+end
+
 function editor:draw()
     for i, part in ipairs(PARTS) do
         local c = boxes[part]
@@ -3519,14 +3549,13 @@ function editor:draw()
                     round(l.y), l.size)
                 local size = Draw.cap_size(12, "bold")
                 local width = round(Draw.measure(t, size, "bold")) + 20
-                local x = snap(clamp(c[1] - 7, 8, Draw.width() - width - 8))
-                local y = snap(c[2] > 60 and c[2] - 38 or c[4] + 12)
+                local x, y = self:label_place(c, width)
                 Draw.round_rect(x, y, width, 26, 6, COLOR.tag)
                 Draw.text(t, x + 10, y + 7, { size = size, face = "bold", color = COLOR.stamina, capline = true })
             end
         end
     end
-    draw_hints()
+    self.hints = draw_hints()
 end
 
 -- F3 options ---------------------------------------------------------------------------------

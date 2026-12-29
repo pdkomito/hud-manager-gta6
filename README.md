@@ -2,7 +2,7 @@
 
 ![HUD Manager: more of the game, right on your HUD](docs/images/cover.jpg)
 
-![version 1.1.0](https://img.shields.io/badge/version-1.1.0-ff78aa?style=for-the-badge)
+![version 1.1.1](https://img.shields.io/badge/version-1.1.1-ff78aa?style=for-the-badge)
 ![GTA VI 1.0.2.1](https://img.shields.io/badge/GTA_VI-1.0.2.1-5b1a73?style=for-the-badge)
 ![VISE 1.1.0](https://img.shields.io/badge/VISE-1.1.0-5b1a73?style=for-the-badge)
 ![13 languages](https://img.shields.io/badge/languages-13-5b1a73?style=for-the-badge)
@@ -14,9 +14,9 @@
 
 The game knows how fast you are driving, how fit you are and how long until you can switch characters. It just does not put it on screen. HUD Manager adds it to the HUD in the game's own sizes, colors and places, and it shows and hides together with the rest.
 
-![Two corners of the screen in the game, with the mod on; the game is in Portuguese](docs/images/in-game.jpg)
+![The game with the mod on: physique, hunger and tiredness below the game's bars, and the date, weather and duo around the minimap](docs/images/in-game.jpg)
 
-*Version 1.0.0, before the hunger and tiredness bars.*
+*In the game, on foot. No editing.*
 
 ## What it shows
 
@@ -56,12 +56,12 @@ Offline story mode only.
 ## Install
 
 1. **Close the game.**
-2. Download `HUD-Manager-1.1.0.zip` from [Releases](https://github.com/pdkomito/hud-manager-gta6/releases/latest).
+2. Download `HUD-Manager-1.1.1.zip` from [Releases](https://github.com/pdkomito/hud-manager-gta6/releases/latest).
 3. Open your VISE folder, the one with `vise_core.dll`.
 4. Extract the ZIP there and let it merge the `scripts` folder. You should have `scripts/hud_manager.luau`, `scripts/hud_manager` and `scripts/lib/hud_manager`.
 5. Start the game and load a save.
 
-**Did it work?** Press **F3** in the game: the options open. `vise.log`, in the VISE folder, has the line `hud_manager: loaded, version 1.1.0`.
+**Did it work?** Press **F3** in the game: the options open. `vise.log`, in the VISE folder, has the line `hud_manager: loaded, version 1.1.1`.
 
 ## How to use
 
