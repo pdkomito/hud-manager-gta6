@@ -124,6 +124,7 @@ Translations, fixes and ideas are welcome. [`tools/README.md`](tools/README.md) 
 ## Credits and license
 
 - Made by [pdkomito](https://github.com/pdkomito). Code and icons under the [MIT license](LICENSE).
+- LibertyCity: https://libertycity.net/user/pdk/
 - [VISE](https://github.com/letilav0/VISE) by letilav0: the loader and the menu kit.
 - Fonts: Arimo, Outfit, Barlow Condensed, Manrope, Sofia Sans Condensed and Noto Sans JP, KR, SC and TC (SIL Open Font License). Full texts in [`licenses/`](licenses).
 
